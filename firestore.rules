@@ -1,0 +1,489 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'tony@tonybentley.ca' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringList(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 240));
+    }
+
+    function isBoundedMapList(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprint: BoatListing (Existing — Preserved)
+    // ---------------------------------------------------------
+    function isValidListingKeys(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'status', 'title', 'year', 'make', 'model',
+        'boatClass', 'condition', 'price', 'currency', 'priceDisplayNote',
+        'location', 'stockNumber', 'hullId', 'listingUrl', 'urlSlug',
+        'summary', 'description', 'ownershipHistory', 'virtualTourUrl',
+        'virtualTourLabel', 'youtubeVideoUrl', 'youtubeVideoLabel',
+        'showInGrid', 'gridOrder', 'featuredInGrid', 'trailerIncluded', 'gridBadge',
+        'photos', 'highlights', 'keySpecs', 'specGroups',
+        'financing', 'inquiryConfig', 'seo', 'relatedListingIds',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'status', 'title', 'year', 'make', 'model',
+        'boatClass', 'condition', 'price', 'currency', 'priceDisplayNote',
+        'location', 'stockNumber', 'hullId', 'listingUrl', 'urlSlug',
+        'summary', 'description', 'ownershipHistory', 'virtualTourUrl',
+        'virtualTourLabel', 'youtubeVideoUrl', 'youtubeVideoLabel',
+        'showInGrid', 'gridOrder', 'featuredInGrid', 'trailerIncluded', 'gridBadge',
+        'photos', 'highlights', 'keySpecs', 'specGroups',
+        'financing', 'inquiryConfig', 'seo', 'relatedListingIds',
+        'createdAt', 'updatedAt'
+      ]);
+    }
+
+    function isValidBoatListing(data, listingId) {
+      return isValidListingKeys(data) &&
+        isValidId(data.id) &&
+        data.id == listingId &&
+        isValidId(data.ownerId) &&
+        data.status in ['available', 'pending', 'sold', 'draft', 'archived'] &&
+        isBoundedString(data.title, 1, 160) &&
+        data.year is number && data.year >= 1900 && data.year <= 2100 &&
+        isBoundedString(data.make, 1, 80) &&
+        isBoundedString(data.model, 1, 100) &&
+        isBoundedString(data.boatClass, 0, 80) &&
+        data.condition in ['New', 'Used', 'Brokerage'] &&
+        data.price is number && data.price >= 0 && data.price <= 500000000 &&
+        data.currency in ['CAD', 'USD'] &&
+        isBoundedString(data.priceDisplayNote, 0, 120) &&
+        isBoundedString(data.location, 0, 140) &&
+        isBoundedString(data.stockNumber, 0, 40) &&
+        isBoundedString(data.hullId, 0, 40) &&
+        isBoundedString(data.listingUrl, 0, 300) &&
+        isBoundedString(data.urlSlug, 0, 120) &&
+        isBoundedString(data.summary, 0, 400) &&
+        isBoundedString(data.description, 0, 6000) &&
+        isBoundedString(data.ownershipHistory, 0, 3000) &&
+        isBoundedString(data.virtualTourUrl, 0, 400) &&
+        isBoundedString(data.virtualTourLabel, 0, 100) &&
+        isBoundedString(data.youtubeVideoUrl, 0, 400) &&
+        isBoundedString(data.youtubeVideoLabel, 0, 100) &&
+        data.showInGrid is bool &&
+        data.gridOrder is number && data.gridOrder >= 0 && data.gridOrder <= 9999 &&
+        data.featuredInGrid is bool &&
+        data.trailerIncluded is bool &&
+        isBoundedString(data.gridBadge, 0, 40) &&
+        isBoundedMapList(data.photos, 24) &&
+        isBoundedStringList(data.highlights, 20) &&
+        data.keySpecs is map && data.keySpecs.size() <= 20 &&
+        isBoundedMapList(data.specGroups, 12) &&
+        data.financing is map && data.financing.size() <= 10 &&
+        data.inquiryConfig is map && data.inquiryConfig.size() <= 15 &&
+        data.seo is map && data.seo.size() <= 10 &&
+        isBoundedStringList(data.relatedListingIds, 6) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprint: PublicCatalogItem (Existing — Preserved)
+    // ---------------------------------------------------------
+    function isValidPublicCatalogKeys(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'status', 'title', 'year', 'make', 'model',
+        'boatClass', 'condition', 'price', 'currency', 'priceDisplayNote',
+        'location', 'lengthFt', 'engineSummary', 'engineHours',
+        'listingUrl', 'primaryPhotoUrl', 'primaryPhotoAlt',
+        'hasVirtualTour', 'hasYoutubeVideo',
+        'showInGrid', 'gridOrder', 'featuredInGrid', 'trailerIncluded',
+        'gridBadge', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'status', 'title', 'year', 'make', 'model',
+        'boatClass', 'condition', 'price', 'currency', 'priceDisplayNote',
+        'location', 'lengthFt', 'engineSummary', 'engineHours',
+        'listingUrl', 'primaryPhotoUrl', 'primaryPhotoAlt',
+        'hasVirtualTour', 'hasYoutubeVideo',
+        'showInGrid', 'gridOrder', 'featuredInGrid', 'trailerIncluded',
+        'gridBadge', 'updatedAt'
+      ]);
+    }
+
+    function isValidPublicCatalogItem(data, listingId) {
+      return isValidPublicCatalogKeys(data) &&
+        isValidId(data.id) &&
+        data.id == listingId &&
+        isValidId(data.ownerId) &&
+        data.status in ['available', 'pending', 'sold', 'draft', 'archived'] &&
+        isBoundedString(data.title, 1, 160) &&
+        data.year is number && data.year >= 1900 && data.year <= 2100 &&
+        isBoundedString(data.make, 1, 80) &&
+        isBoundedString(data.model, 1, 100) &&
+        isBoundedString(data.boatClass, 0, 80) &&
+        data.condition in ['New', 'Used', 'Brokerage'] &&
+        data.price is number && data.price >= 0 && data.price <= 500000000 &&
+        data.currency in ['CAD', 'USD'] &&
+        isBoundedString(data.priceDisplayNote, 0, 120) &&
+        isBoundedString(data.location, 0, 140) &&
+        isBoundedString(data.lengthFt, 0, 40) &&
+        isBoundedString(data.engineSummary, 0, 100) &&
+        isBoundedString(data.engineHours, 0, 40) &&
+        isBoundedString(data.listingUrl, 0, 300) &&
+        isBoundedString(data.primaryPhotoUrl, 0, 500) &&
+        isBoundedString(data.primaryPhotoAlt, 0, 220) &&
+        data.hasVirtualTour is bool &&
+        data.hasYoutubeVideo is bool &&
+        data.showInGrid is bool &&
+        data.gridOrder is number && data.gridOrder >= 0 && data.gridOrder <= 9999 &&
+        data.featuredInGrid is bool &&
+        data.trailerIncluded is bool &&
+        isBoundedString(data.gridBadge, 0, 40) &&
+        data.updatedAt is timestamp &&
+        (data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprint: PublicPageItem (Existing — Preserved)
+    // ---------------------------------------------------------
+    function isValidPublicPageKeys(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'isPublished', 'status', 'title', 'year', 'make', 'model',
+        'boatClass', 'condition', 'price', 'currency', 'priceDisplayNote',
+        'location', 'stockNumber', 'hullId', 'listingUrl', 'urlSlug',
+        'summary', 'description', 'ownershipHistory', 'virtualTourUrl',
+        'virtualTourLabel', 'youtubeVideoUrl', 'youtubeVideoLabel',
+        'showInGrid', 'gridOrder', 'featuredInGrid', 'trailerIncluded', 'gridBadge',
+        'photos', 'highlights', 'keySpecs', 'specGroups',
+        'financing', 'publicInquiryMeta', 'relatedListingIds', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'isPublished', 'status', 'title', 'year', 'make', 'model',
+        'boatClass', 'condition', 'price', 'currency', 'priceDisplayNote',
+        'location', 'stockNumber', 'hullId', 'listingUrl', 'urlSlug',
+        'summary', 'description', 'ownershipHistory', 'virtualTourUrl',
+        'virtualTourLabel', 'youtubeVideoUrl', 'youtubeVideoLabel',
+        'showInGrid', 'gridOrder', 'featuredInGrid', 'trailerIncluded', 'gridBadge',
+        'photos', 'highlights', 'keySpecs', 'specGroups',
+        'financing', 'publicInquiryMeta', 'relatedListingIds', 'updatedAt'
+      ]);
+    }
+
+    function isValidPublicPageItem(data, listingId) {
+      return isValidPublicPageKeys(data) &&
+        isValidId(data.id) &&
+        data.id == listingId &&
+        isValidId(data.ownerId) &&
+        data.isPublished is bool &&
+        data.status in ['available', 'pending', 'sold', 'draft', 'archived'] &&
+        isBoundedString(data.title, 1, 160) &&
+        data.year is number && data.year >= 1900 && data.year <= 2100 &&
+        isBoundedString(data.make, 1, 80) &&
+        isBoundedString(data.model, 1, 100) &&
+        isBoundedString(data.boatClass, 0, 80) &&
+        data.condition in ['New', 'Used', 'Brokerage'] &&
+        data.price is number && data.price >= 0 && data.price <= 500000000 &&
+        data.currency in ['CAD', 'USD'] &&
+        isBoundedString(data.priceDisplayNote, 0, 120) &&
+        isBoundedString(data.location, 0, 140) &&
+        isBoundedString(data.stockNumber, 0, 40) &&
+        isBoundedString(data.hullId, 0, 40) &&
+        isBoundedString(data.listingUrl, 0, 300) &&
+        isBoundedString(data.urlSlug, 0, 120) &&
+        isBoundedString(data.summary, 0, 400) &&
+        isBoundedString(data.description, 0, 6000) &&
+        isBoundedString(data.ownershipHistory, 0, 3000) &&
+        isBoundedString(data.virtualTourUrl, 0, 400) &&
+        isBoundedString(data.virtualTourLabel, 0, 100) &&
+        isBoundedString(data.youtubeVideoUrl, 0, 400) &&
+        isBoundedString(data.youtubeVideoLabel, 0, 100) &&
+        data.showInGrid is bool &&
+        data.gridOrder is number && data.gridOrder >= 0 && data.gridOrder <= 9999 &&
+        data.featuredInGrid is bool &&
+        data.trailerIncluded is bool &&
+        isBoundedString(data.gridBadge, 0, 40) &&
+        isBoundedMapList(data.photos, 24) &&
+        isBoundedStringList(data.highlights, 20) &&
+        data.keySpecs is map && data.keySpecs.size() <= 20 &&
+        isBoundedMapList(data.specGroups, 12) &&
+        data.financing is map && data.financing.size() <= 10 &&
+        data.publicInquiryMeta is map && data.publicInquiryMeta.size() <= 6 &&
+        isBoundedStringList(data.relatedListingIds, 6) &&
+        data.updatedAt is timestamp &&
+        (data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprint: PublicSiteConfig & BrokerageSettings (Preserved)
+    // ---------------------------------------------------------
+    function isValidPublicSiteConfig(data, configId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'brokerageName', 'siteBaseUrl', 'gridConfig', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'ownerId', 'brokerageName', 'siteBaseUrl', 'gridConfig', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.id == configId &&
+      configId == 'default' &&
+      isValidId(data.ownerId) &&
+      isBoundedString(data.brokerageName, 1, 120) &&
+      isBoundedString(data.siteBaseUrl, 0, 200) &&
+      data.gridConfig is map && data.gridConfig.size() <= 15 &&
+      data.updatedAt is timestamp &&
+      (data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    function isValidBrokerageSettings(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'brokerageName', 'siteBaseUrl', 'defaultBrokerName',
+        'defaultBrokerTitle', 'defaultPhone', 'defaultSmsPhone',
+        'defaultEmail', 'defaultFormEndpoint', 'gridConfig', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'brokerageName', 'siteBaseUrl', 'defaultBrokerName',
+        'defaultBrokerTitle', 'defaultPhone', 'defaultSmsPhone',
+        'defaultEmail', 'defaultFormEndpoint', 'gridConfig', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == userId &&
+      isBoundedString(data.brokerageName, 1, 120) &&
+      isBoundedString(data.siteBaseUrl, 0, 200) &&
+      isBoundedString(data.defaultBrokerName, 0, 100) &&
+      isBoundedString(data.defaultBrokerTitle, 0, 100) &&
+      isBoundedString(data.defaultPhone, 0, 40) &&
+      isBoundedString(data.defaultSmsPhone, 0, 40) &&
+      isBoundedString(data.defaultEmail, 0, 140) &&
+      isBoundedString(data.defaultFormEndpoint, 0, 300) &&
+      data.gridConfig is map && data.gridConfig.size() <= 15 &&
+      data.updatedAt is timestamp &&
+      (data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    // ---------------------------------------------------------
+    // Inventory & Brokerage Collections
+    // ---------------------------------------------------------
+    match /listings/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(listingId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidBoatListing(incoming(), listingId);
+      allow update: if isVerifiedUser() &&
+        isValidId(listingId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isValidBoatListing(incoming(), listingId) &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            existing().status != 'archived' &&
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'showInGrid', 'gridOrder', 'featuredInGrid',
+                'trailerIncluded', 'gridBadge', 'updatedAt'
+              ]) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'title', 'year', 'make', 'model', 'boatClass',
+                'condition', 'price', 'currency', 'priceDisplayNote',
+                'location', 'stockNumber', 'hullId', 'listingUrl', 'urlSlug',
+                'summary', 'description', 'ownershipHistory', 'virtualTourUrl',
+                'virtualTourLabel', 'youtubeVideoUrl', 'youtubeVideoLabel',
+                'showInGrid', 'gridOrder', 'featuredInGrid', 'trailerIncluded', 'gridBadge',
+                'photos', 'highlights', 'keySpecs',
+                'specGroups', 'financing', 'inquiryConfig', 'seo',
+                'relatedListingIds', 'updatedAt'
+              ])
+            )
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(listingId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    match /publicCatalog/{listingId} {
+      allow get: if isValidId(listingId) && (
+        existing().showInGrid == true ||
+        (isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.showInGrid == true ||
+        (isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()));
+      allow create: if isVerifiedUser() &&
+        isValidId(listingId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isValidPublicCatalogItem(incoming(), listingId);
+      allow update: if isVerifiedUser() &&
+        isValidId(listingId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        isValidPublicCatalogItem(incoming(), listingId) &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'title', 'year', 'make', 'model', 'boatClass',
+              'condition', 'price', 'currency', 'priceDisplayNote',
+              'location', 'lengthFt', 'engineSummary', 'engineHours',
+              'listingUrl', 'primaryPhotoUrl', 'primaryPhotoAlt',
+              'hasVirtualTour', 'hasYoutubeVideo',
+              'showInGrid', 'gridOrder', 'featuredInGrid', 'trailerIncluded',
+              'gridBadge', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(listingId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    match /publicPages/{listingId} {
+      allow get: if isValidId(listingId) && (
+        existing().isPublished == true ||
+        (isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.isPublished == true ||
+        (isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()));
+      allow create: if isVerifiedUser() &&
+        isValidId(listingId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isValidPublicPageItem(incoming(), listingId);
+      allow update: if isVerifiedUser() &&
+        isValidId(listingId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        isValidPublicPageItem(incoming(), listingId) &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'isPublished', 'status', 'title', 'year', 'make', 'model', 'boatClass',
+              'condition', 'price', 'currency', 'priceDisplayNote',
+              'location', 'stockNumber', 'hullId', 'listingUrl', 'urlSlug',
+              'summary', 'description', 'ownershipHistory', 'virtualTourUrl',
+              'virtualTourLabel', 'youtubeVideoUrl', 'youtubeVideoLabel',
+              'showInGrid', 'gridOrder', 'featuredInGrid', 'trailerIncluded', 'gridBadge',
+              'photos', 'highlights', 'keySpecs', 'specGroups',
+              'financing', 'publicInquiryMeta', 'relatedListingIds', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(listingId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    match /publicSiteConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'default';
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(configId) &&
+        configId == 'default' &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isValidPublicSiteConfig(incoming(), configId);
+      allow update: if isVerifiedUser() &&
+        isValidId(configId) &&
+        configId == 'default' &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        isValidPublicSiteConfig(incoming(), configId) &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'brokerageName', 'siteBaseUrl', 'gridConfig', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(configId) && configId == 'default' && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    match /brokerageSettings/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().updatedAt == request.time &&
+        isValidBrokerageSettings(incoming(), userId);
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        isValidBrokerageSettings(incoming(), userId) &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'brokerageName', 'siteBaseUrl', 'defaultBrokerName',
+              'defaultBrokerTitle', 'defaultPhone', 'defaultSmsPhone',
+              'defaultEmail', 'defaultFormEndpoint', 'gridConfig', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && isOwner(adminUid);
+      allow list, create, update, delete: if false;
+    }
+  }
+}

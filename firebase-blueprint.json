@@ -1,0 +1,727 @@
+{
+  "entities": {
+    "BoatListing": {
+      "title": "BoatListing",
+      "description": "A brokerage boat listing managed in Bentley Dockside for both the public Listings Grid and standalone Squarespace SEO listing pages.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique document identifier matching the Firestore document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the broker who owns this listing."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "pending", "sold", "draft", "archived"],
+          "description": "Current inventory status of the vessel. Archived is terminal for non-admins."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Primary vessel display headline."
+        },
+        "year": {
+          "type": "number",
+          "description": "Model year of the vessel (1900-2100)."
+        },
+        "make": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Vessel manufacturer or builder."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Vessel model designation."
+        },
+        "boatClass": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Vessel category or hull class."
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["New", "Used", "Brokerage"],
+          "description": "Condition classification for Schema.org Offer itemCondition."
+        },
+        "price": {
+          "type": "number",
+          "description": "Asking price in whole currency units."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["CAD", "USD"],
+          "description": "ISO 4217 currency code."
+        },
+        "priceDisplayNote": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Short note beneath asking price such as tax status or trailer inclusion."
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Marina or lake location of the vessel."
+        },
+        "stockNumber": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Internal brokerage stock number or SKU."
+        },
+        "hullId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Hull Identification Number (HIN)."
+        },
+        "listingUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Existing canonical Squarespace URL to preserve."
+        },
+        "urlSlug": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "URL path slug for the listing page."
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Concise one-to-two sentence listing introduction."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 6000,
+          "description": "Detailed brokerage description of the vessel."
+        },
+        "ownershipHistory": {
+          "type": "string",
+          "maxLength": 3000,
+          "description": "Ownership provenance, service intervals, and moorage history."
+        },
+        "virtualTourUrl": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional CloudPano or 360 virtual tour iframe embed URL."
+        },
+        "virtualTourLabel": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Heading label for the embedded virtual tour section."
+        },
+        "youtubeVideoUrl": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional YouTube walkthrough or aerial video URL."
+        },
+        "youtubeVideoLabel": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Heading label for the embedded YouTube video section."
+        },
+        "showInGrid": {
+          "type": "boolean",
+          "description": "Whether the vessel is visible on the public /listings grid."
+        },
+        "gridOrder": {
+          "type": "number",
+          "description": "Display sort order (0-9999) in the public /listings grid."
+        },
+        "featuredInGrid": {
+          "type": "boolean",
+          "description": "Highlights or prioritizes the vessel in the listings grid."
+        },
+        "trailerIncluded": {
+          "type": "boolean",
+          "description": "Whether a trailer is included for listings grid trailer filtering."
+        },
+        "gridBadge": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional short label shown on the vessel card in the listings grid."
+        },
+        "photos": {
+          "type": "array",
+          "description": "Ordered gallery images (max 24 items) with descriptive alt text and captions."
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Bullet list of notable vessel features (max 20 items)."
+        },
+        "keySpecs": {
+          "type": "object",
+          "description": "Primary icon-grid vessel specifications."
+        },
+        "specGroups": {
+          "type": "array",
+          "description": "Expandable technical specification groups (max 12 groups)."
+        },
+        "financing": {
+          "type": "object",
+          "description": "Marine financing calculator configuration."
+        },
+        "inquiryConfig": {
+          "type": "object",
+          "description": "Broker contact channels and buyer inquiry form configuration."
+        },
+        "seo": {
+          "type": "object",
+          "description": "SEO title, meta description, and OpenGraph settings."
+        },
+        "relatedListingIds": {
+          "type": "array",
+          "description": "IDs of related boats from inventory (max 6 items)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of document creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "status",
+        "title",
+        "year",
+        "make",
+        "model",
+        "boatClass",
+        "condition",
+        "price",
+        "currency",
+        "priceDisplayNote",
+        "location",
+        "stockNumber",
+        "hullId",
+        "listingUrl",
+        "urlSlug",
+        "summary",
+        "description",
+        "ownershipHistory",
+        "virtualTourUrl",
+        "virtualTourLabel",
+        "youtubeVideoUrl",
+        "youtubeVideoLabel",
+        "showInGrid",
+        "gridOrder",
+        "featuredInGrid",
+        "trailerIncluded",
+        "gridBadge",
+        "photos",
+        "highlights",
+        "keySpecs",
+        "specGroups",
+        "financing",
+        "inquiryConfig",
+        "seo",
+        "relatedListingIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicCatalogItem": {
+      "title": "PublicCatalogItem",
+      "description": "PII-free public projection of a boat listing for live embedded /listings grids.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "pending", "sold", "draft", "archived"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "year": {
+          "type": "number"
+        },
+        "make": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "boatClass": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["New", "Used", "Brokerage"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["CAD", "USD"]
+        },
+        "priceDisplayNote": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "lengthFt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "engineSummary": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "engineHours": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "listingUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "primaryPhotoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "primaryPhotoAlt": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "hasVirtualTour": {
+          "type": "boolean"
+        },
+        "hasYoutubeVideo": {
+          "type": "boolean"
+        },
+        "showInGrid": {
+          "type": "boolean"
+        },
+        "gridOrder": {
+          "type": "number"
+        },
+        "featuredInGrid": {
+          "type": "boolean"
+        },
+        "trailerIncluded": {
+          "type": "boolean"
+        },
+        "gridBadge": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "status",
+        "title",
+        "year",
+        "make",
+        "model",
+        "boatClass",
+        "condition",
+        "price",
+        "currency",
+        "priceDisplayNote",
+        "location",
+        "lengthFt",
+        "engineSummary",
+        "engineHours",
+        "listingUrl",
+        "primaryPhotoUrl",
+        "primaryPhotoAlt",
+        "hasVirtualTour",
+        "hasYoutubeVideo",
+        "showInGrid",
+        "gridOrder",
+        "featuredInGrid",
+        "trailerIncluded",
+        "gridBadge",
+        "updatedAt"
+      ]
+    },
+    "BrokerageSettings": {
+      "title": "BrokerageSettings",
+      "description": "Private default brokerage contact details, domain, and public listings grid configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "brokerageName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Brokerage display name."
+        },
+        "siteBaseUrl": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Primary Squarespace website base URL."
+        },
+        "defaultBrokerName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Default broker contact name."
+        },
+        "defaultBrokerTitle": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Default broker role or title."
+        },
+        "defaultPhone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Default brokerage phone number."
+        },
+        "defaultSmsPhone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Default brokerage SMS number."
+        },
+        "defaultEmail": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Default brokerage inquiry email address."
+        },
+        "defaultFormEndpoint": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional webhook or Formspree endpoint URL for buyer inquiry forms."
+        },
+        "gridConfig": {
+          "type": "object",
+          "description": "Public listings grid layout, default filters, and link behavior settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "brokerageName",
+        "siteBaseUrl",
+        "defaultBrokerName",
+        "defaultBrokerTitle",
+        "defaultPhone",
+        "defaultSmsPhone",
+        "defaultEmail",
+        "defaultFormEndpoint",
+        "gridConfig",
+        "updatedAt"
+      ]
+    },
+    "PublicPageItem": {
+      "title": "PublicPageItem",
+      "description": "PII-free public projection of a boat listing page for automatic live updates on bentleydockside.com.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "pending", "sold", "draft", "archived"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "year": {
+          "type": "number"
+        },
+        "make": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "boatClass": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["New", "Used", "Brokerage"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["CAD", "USD"]
+        },
+        "priceDisplayNote": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "stockNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "hullId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "listingUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "urlSlug": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 6000
+        },
+        "ownershipHistory": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "virtualTourUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "virtualTourLabel": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "youtubeVideoUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "youtubeVideoLabel": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "showInGrid": {
+          "type": "boolean"
+        },
+        "gridOrder": {
+          "type": "number"
+        },
+        "featuredInGrid": {
+          "type": "boolean"
+        },
+        "trailerIncluded": {
+          "type": "boolean"
+        },
+        "gridBadge": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "photos": {
+          "type": "array"
+        },
+        "highlights": {
+          "type": "array"
+        },
+        "keySpecs": {
+          "type": "object"
+        },
+        "specGroups": {
+          "type": "array"
+        },
+        "financing": {
+          "type": "object"
+        },
+        "publicInquiryMeta": {
+          "type": "object"
+        },
+        "relatedListingIds": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "isPublished",
+        "status",
+        "title",
+        "year",
+        "make",
+        "model",
+        "boatClass",
+        "condition",
+        "price",
+        "currency",
+        "priceDisplayNote",
+        "location",
+        "stockNumber",
+        "hullId",
+        "listingUrl",
+        "urlSlug",
+        "summary",
+        "description",
+        "ownershipHistory",
+        "virtualTourUrl",
+        "virtualTourLabel",
+        "youtubeVideoUrl",
+        "youtubeVideoLabel",
+        "showInGrid",
+        "gridOrder",
+        "featuredInGrid",
+        "trailerIncluded",
+        "gridBadge",
+        "photos",
+        "highlights",
+        "keySpecs",
+        "specGroups",
+        "financing",
+        "publicInquiryMeta",
+        "relatedListingIds",
+        "updatedAt"
+      ]
+    },
+    "PublicSiteConfig": {
+      "title": "PublicSiteConfig",
+      "description": "PII-free public listings grid display configuration synchronized automatically to bentleydockside.com.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brokerageName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "siteBaseUrl": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "gridConfig": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "brokerageName",
+        "siteBaseUrl",
+        "gridConfig",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/listings/{listingId}": {
+      "schema": {
+        "$ref": "#/entities/BoatListing"
+      },
+      "description": "Private broker-owned boat listings powering both the Listings Grid and individual Listing Pages."
+    },
+    "/publicCatalog/{listingId}": {
+      "schema": {
+        "$ref": "#/entities/PublicCatalogItem"
+      },
+      "description": "PII-isolated public vessel cards for live /listings grids."
+    },
+    "/publicPages/{listingId}": {
+      "schema": {
+        "$ref": "#/entities/PublicPageItem"
+      },
+      "description": "PII-isolated public vessel page projections enabling automatic live updates on individual Squarespace boat pages."
+    },
+    "/publicSiteConfig/{configId}": {
+      "schema": {
+        "$ref": "#/entities/PublicSiteConfig"
+      },
+      "description": "PII-isolated public grid display settings (singleton doc 'default') for automatic live website updates."
+    },
+    "/brokerageSettings/{userId}": {
+      "schema": {
+        "$ref": "#/entities/BrokerageSettings"
+      },
+      "description": "Private per-user brokerage defaults, PII contact settings, and listings grid configuration."
+    }
+  }
+}

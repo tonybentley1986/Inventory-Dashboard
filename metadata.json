@@ -1,0 +1,6 @@
+{
+  "name": "Bentley Dockside Listing Pages",
+  "description": "SEO-optimized boat listing page generator and inventory manager for Bentley Dockside Boat Sales. Create luxury brokerage listing pages and export standalone Squarespace HTML.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
